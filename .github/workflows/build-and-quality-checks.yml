@@ -30,6 +30,26 @@ jobs:
           bundler-cache: true
       - name: Install dependencies
         run: bundle install
+      - name: Validate example app
+        run: |
+          bundle exec ruby -c example/example.rb
+          bundle exec ruby -Ilib -rfileutils -rrudder_analytics_sync -e '
+            clients = 0
+            errors = []
+            orig_new = RudderAnalyticsSync::Client.method(:new)
+            RudderAnalyticsSync::Client.define_singleton_method(:new) do |opts = {}|
+              clients += 1
+              orig_new.call(opts.merge(stub: true, on_error: proc { |code, body, ex, _res| errors << "#{code} #{body} #{ex}" }))
+            end
+            begin
+              File.write("example/local_config.yaml", "WRITE_KEY: test_key\nDATA_PLANE_URL: https://example.invalid\nLOCAL_DATA_PLANE_URL: https://example.invalid\n")
+              load File.expand_path("example/example.rb")
+              raise "example did not initialize RudderAnalyticsSync::Client" if clients < 1
+              raise "example reported SDK errors: #{errors.join(", ")}" unless errors.empty?
+            ensure
+              FileUtils.rm_f("example/local_config.yaml")
+            end
+          '
       - name: Run tests
         run: bundle exec rake
       - name: Report coverage
