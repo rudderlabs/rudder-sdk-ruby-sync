@@ -13,6 +13,8 @@ SimpleCov.start do
   track_files 'lib/**/*.rb'
   add_filter '/spec/'
   enable_coverage :branch
+  # Enforced in CI only so focused local runs (`bundle exec rspec <path>`) do not fail the suite-wide floor.
+  minimum_coverage line: 90 if ENV['CI'] == 'true'
 end
 
 $LOAD_PATH.unshift File.expand_path('../lib', __dir__)
