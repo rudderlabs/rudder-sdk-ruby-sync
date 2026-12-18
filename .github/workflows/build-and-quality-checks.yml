@@ -66,10 +66,9 @@ jobs:
             coverage/.last_run.json
             coverage/coverage.json
 
-      # Fork PRs do not receive SONAR_TOKEN. Keep scan errors advisory.
+      # Fork PRs do not receive SONAR_TOKEN, so they skip the scan.
       - name: SonarQube Scan
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        continue-on-error: true
         uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
